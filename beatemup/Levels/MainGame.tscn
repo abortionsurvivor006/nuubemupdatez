@@ -1,0 +1,38 @@
+[gd_scene load_steps=5 format=3 uid="uid://bhnrw5ua6bohh"]
+
+[ext_resource type="Script" uid="uid://ke5p7trnhhn" path="res://Globals/GlobalShit.gd" id="3_cfl6m"]
+[ext_resource type="Script" uid="uid://7u5e2y13muuq" path="res://Globals/loader_system.gd" id="3_r52jk"]
+[ext_resource type="Script" uid="uid://duikd1b8ndb15" path="res://Globals/GameMan.gd" id="4_xryqd"]
+
+[sub_resource type="GDScript" id="GDScript_080ts"]
+script/source = "extends Node2D
+
+var PumpkinFreak = load(\"res://enemy_0.gd\")
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	pass#GlobalShit.VerificationOfGlobal.connect(_on_VerificationOfGlobal) # Replace with function body.
+	#GlobalShit.VerificationOfGlobal.emit()
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
+
+func _on_VerificationOfGlobal():
+	print(\"GLOBAL SIGNAL DETECTED - LSCENE\")
+"
+
+[node name="MainGame" type="Node2D"]
+script = SubResource("GDScript_080ts")
+
+[node name="GConduit" type="Node" parent="."]
+script = ExtResource("3_cfl6m")
+
+[node name="GameMan" type="Node" parent="."]
+script = ExtResource("4_xryqd")
+
+[node name="LoaderSys" type="Node" parent="."]
+script = ExtResource("3_r52jk")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, -54)
+zoom = Vector2(1.4, 1.4)

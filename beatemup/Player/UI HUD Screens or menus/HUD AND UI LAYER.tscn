@@ -1,0 +1,77 @@
+[gd_scene load_steps=5 format=3 uid="uid://u46s7v1ovw43"]
+
+[ext_resource type="Texture2D" uid="uid://qk5dqlm4x26o" path="res://Player/UI HUD Screens or menus/IMG_9575.png" id="1_du8qr"]
+[ext_resource type="Texture2D" uid="uid://bj24p84tppq0y" path="res://Player/UI HUD Screens or menus/hud corner1.png" id="2_uyqq1"]
+
+[sub_resource type="GDScript" id="GDScript_86mp4"]
+script/source = "extends RichTextLabel
+
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	pass # Replace with function body.
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
+"
+
+[sub_resource type="GDScript" id="GDScript_ufbp1"]
+script/source = "extends RichTextLabel
+
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	pass # Replace with function body.
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
+"
+
+[node name="Node" type="Node"]
+
+[node name="Img9575" type="Sprite2D" parent="."]
+position = Vector2(382.875, 137.49997)
+scale = Vector2(0.4682617, 0.28591162)
+texture = ExtResource("1_du8qr")
+
+[node name="HudCorner1" type="Sprite2D" parent="."]
+position = Vector2(-323.0625, -173.50002)
+scale = Vector2(0.76543576, 0.52929693)
+texture = ExtResource("2_uyqq1")
+
+[node name="RichTextLabel" type="RichTextLabel" parent="."]
+z_index = 1
+offset_left = -356.0
+offset_top = -228.0
+offset_right = -60.0
+offset_bottom = -175.0
+tooltip_text = "test tooltip"
+bbcode_enabled = true
+text = "
+HUD - Display Health
+"
+script = SubResource("GDScript_86mp4")
+metadata/_edit_use_anchors_ = true
+
+[node name="HitCounter" type="RichTextLabel" parent="."]
+anchors_preset = -1
+anchor_left = 0.158
+anchor_top = 0.056
+anchor_right = 0.43600002
+anchor_bottom = 0.38000003
+offset_left = -0.01600647
+offset_top = -0.288002
+offset_right = -0.2720337
+offset_bottom = -0.24002075
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/default_color = Color(0.9218949, 0.9742407, 1, 1)
+theme_override_font_sizes/normal_font_size = 146
+bbcode_enabled = true
+text = "0"
+fit_content = true
+script = SubResource("GDScript_ufbp1")

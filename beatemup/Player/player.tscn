@@ -1,0 +1,1035 @@
+[gd_scene load_steps=77 format=3 uid="uid://63jjasfld13k"]
+
+[ext_resource type="Texture2D" uid="uid://bdk1osnrdlvkg" path="res://Spritesheets/ActionSketch32x.png" id="4_8erm5"]
+[ext_resource type="Script" uid="uid://dwnjsokyjy7fa" path="res://Scripts/StatComponent.gd" id="5_f1ek2"]
+
+[sub_resource type="GDScript" id="GDScript_0hol4"]
+script/source = "extends CharacterBody2D
+
+
+
+
+
+
+
+class_name Player
+#@onready var Enemy0 = $EvilFuckingPumpkinAHH
+#@onready var Player = $Player
+@export var Speed = 70
+var Xvalue = position.x
+var Yvalue = position.y
+var TruPos = Vector2(position.x, position.y)
+
+#State BS
+
+#Post the state im in!
+func _ready() -> void:
+	GameMan.PlayerSpawned.connect(_on_PlayerSpawned)
+	GameMan.PlayerSpawned.emit(self)
+#Raw Motion - Movement basics
+func get_input():
+	var InputDirection = Input.get_vector(\"ui_left\", \"ui_right\", \"ui_up\", \"ui_down\",)
+	velocity = InputDirection * Speed
+	
+@warning_ignore(\"unused_parameter\")
+func _physics_process(delta: float) -> void:
+	#print(position)
+	get_input()
+	move_and_slide()
+	if velocity.x:
+		$SpriteSheet1.flip_h = velocity.x < 0
+
+	if %AttackCD.time_left != 0:
+		Speed = -0
+	else:
+		Speed = -0
+
+
+func _on_PlayerSpawned(player):
+	pass
+"
+
+[sub_resource type="GDScript" id="GDScript_cvavm"]
+script/source = "extends Node
+
+@onready var UiText = $\"../Camera2D/RichTextLabel\"
+@onready var HitCounter = $\"../Camera2D/HitCounter\"
+@onready var Stats = $\"../StatsSystem\"
+@onready var HitCount = 0
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	pass # Replace with function body.
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	UiText.text = \"ActiveHP: \" +str(Stats.CharacterStats_dict[\"Hp\"])
+	HitCounter.text = str(HitCount)
+"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_y32ns"]
+size = Vector2(18, 9.911842)
+
+[sub_resource type="GDScript" id="GDScript_q6r6c"]
+script/source = "extends Node
+
+enum States {Idle, Walking, Running, MidAir, OnBike, Attacking, Hurt}
+var state: States = States.Idle
+var InMyRange = false
+@onready var LComboTimer : Timer = %LongComboWindow
+@onready var AnimTree : AnimationTree = %AnimationTree
+@onready var ComTimer : Timer = %ComboWindow
+@onready var Player = %Player
+@onready var PlayerStats = %StatsSystem
+@onready var HittableThing : Node = null
+@onready var UI = $\"../UI\"
+
+signal AttackSent
+
+
+func ChangeState(NewState):
+	state = NewState
+
+
+func _onready():
+	%HitBox.set_deferred(\"disabled\",true)
+	AnimTree.active = true
+
+	
+
+
+
+func _ready() -> void:
+	GlobalShit.CombatCalc.connect(_on_CombatCalc)
+	#GlobalShit.VerificationOfGlobal.connect(_on_VerificationOfGlobal)
+	
+	
+	#if velocity.x != 0:
+	
+	HurtCD.wait_time = 0.2
+	HurtCD.one_shot = true
+	add_child(HurtCD)
+var HurtCD = Timer.new()
+
+
+
+@warning_ignore(\"unused_parameter\")
+func _physics_process(delta: float) -> void:
+	
+	
+	match  state:
+		States.Idle:
+			Idle()
+		States.Walking:
+			Walking()
+		States.Running:
+			Running()
+		States.OnBike:
+			OnBike()
+		States.Attacking:
+			Attacking()
+		States.Hurt:
+			Hurt()
+
+
+
+
+func TimedStun():
+	if %AttackCD.time_left != 0:
+		%Player.Speed = 0
+	#print(%AttackCD.time_left)
+
+
+func Idle():
+	#print(\"Idling. BORING!\")
+	var Sprite = $\"../SpriteSheet1\"
+	if %AttackCD.time_left == 0:
+		
+		if Input.is_action_pressed(\"ui_right\"):
+			ChangeState(States.Walking)
+			#Sprite.flip_h = false
+		if Input.is_action_pressed(\"ui_left\"):
+			ChangeState(States.Walking)
+			#Sprite.flip_h = true
+		if Input.is_action_pressed(\"ui_down\"):
+			ChangeState(States.Walking)
+		if Input.is_action_pressed(\"ui_up\"):
+			ChangeState(States.Walking)
+		if Input.is_action_just_pressed(\"J\"):
+			%AttackCD.start(0.3)
+			ChangeState(States.Attacking)
+		#TO-ADD! if (playerHit) changestate HURT!
+
+
+	AnimTree[\"parameters/conditions/Idle\"] = true
+	AnimTree[\"parameters/conditions/IsMoving\"] = false
+	AnimTree[\"parameters/conditions/IsOnBike\"] = false
+	AnimTree[\"parameters/conditions/Attack\"] = false
+	AnimTree[\"parameters/conditions/Hurt\"] = false
+
+func Walking():
+	#print(\"Walking slowly.\")
+	
+	%Player.Speed = 100
+	
+	
+	if Input.is_action_just_released(\"ui_right\"):
+		ChangeState(States.Idle)
+		
+	
+	if Input.is_action_just_released(\"ui_left\"):
+		ChangeState(States.Idle)
+		
+	if Input.is_action_just_released(\"ui_down\"):
+		ChangeState(States.Idle)
+	if Input.is_action_just_released(\"ui_up\"):
+		ChangeState(States.Idle)
+	if Input.is_action_pressed(\"Shift\"):
+		ChangeState(States.Running)
+	if Input.is_action_pressed(\"F\"):
+		ChangeState(States.OnBike)
+	if Input.is_action_just_pressed(\"J\"):
+		ChangeState(States.Attacking)
+
+		
+		%AttackCD.start(0.3)
+	AnimTree[\"parameters/conditions/Idle\"] = false
+	AnimTree[\"parameters/conditions/IsMoving\"] = true
+	AnimTree[\"parameters/conditions/IsOnBike\"] = false
+	AnimTree[\"parameters/conditions/Attack\"] = false
+
+
+func Running():
+	#print(\"Moving a little quickly now\")
+	%Player.Speed = 200
+	if !Input.is_action_pressed(\"Shift\"):
+		ChangeState(States.Idle)
+	AnimTree[\"parameters/conditions/IsOnBike\"] = false
+
+
+func OnBike():
+	#print(\"ON BIKE!!! YAAAY!!!\")
+	AnimTree[\"parameters/conditions/IsMoving\"] = false
+	AnimTree[\"parameters/conditions/IsOnBike\"] = true
+	%Player.Speed = 600
+	if !Input.is_action_pressed(\"F\"):
+		ChangeState(States.Idle)
+
+func Attacking():
+	if  InMyRange == true:
+		AttackSent.emit()
+	print(\"ATTACKING\")
+	%Player.Speed = 0
+	if %ComboWindow.time_left != 0:
+		AnimTree[\"parameters/Attack/conditions/Combo1\"] = true
+		
+		AnimTree[\"parameters/conditions/Attack\"] = false
+		
+	AnimTree[\"parameters/conditions/Attack\"] = true
+	AnimTree[\"parameters/conditions/Idle\"] = false
+	AnimTree[\"parameters/conditions/IsMoving\"] = false
+	%ComboWindow.start(0.7)
+	%AttackCD.start(0.3)
+	if AnimTree[\"parameters/Attack/conditions/Combo1\"] == true: #If im on hit 2 
+		%AttackCD.start(0.4)
+	if AnimTree[\"parameters/Attack/conditions/Combo2\"] == true:
+		%AttackCD.start(0.9)
+
+	if %AttackCD.timeout:
+		ChangeState(States.Idle)
+
+signal PlayerWasHurt
+func Hurt():
+	#print(\"im hit\")
+	PlayerWasHurt.emit()
+	Player.Speed = 0
+	
+
+		
+	if HurtCD.time_left == 0:
+		ChangeState(States.Idle)
+	AnimTree[\"parameters/conditions/Hurt\"] = true
+	AnimTree[\"parameters/conditions/Idle\"] = false
+	AnimTree[\"parameters/conditions/IsMoving\"] = false
+	AnimTree[\"parameters/conditions/IsOnBike\"] = false
+	AnimTree[\"parameters/conditions/Attack\"] = false
+	
+
+func _on_combo_window_timeout() -> void:
+	#print(\"COMBO TIMEOUT! AHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH!!!!!\")
+	AnimTree[\"parameters/Attack/conditions/Combo1\"] = false
+	LComboTimer.start(0.5)
+	AnimTree[\"parameters/Attack/conditions/Combo2\"] = true
+
+func _on_attack_cd_timeout() -> void:
+	
+	#print(\"COOLED\")
+	AnimTree[\"parameters/conditions/Attack\"] = false
+	ChangeState(States.Idle)
+
+
+func _on_long_combo_window_timeout() -> void:
+	#print(\"LONG COMBO OUT!\")
+
+	ChangeState(States.Idle)
+	AnimTree[\"parameters/Attack/conditions/Combo2\"] = false
+	AnimTree[\"parameters/Attack/conditions/Combo1\"] = false
+
+
+func _on_evil_fucking_pumpkin_ahh_hurt_player() -> void:
+	ChangeState(States.Hurt)
+
+	HurtCD.start() 
+	#print(\"SBhit\")
+	
+
+
+
+	
+	
+
+
+
+	
+
+
+func Attack2():
+	pass
+
+
+func _on_CombatCalc(Attacker, Damage, Target):
+	
+	if Target == %StatsSystem :
+		Target.CharacterStats_dict[\"Hp\"] -= Damage
+		ChangeState(States.Hurt)
+
+		
+		
+
+func _on_attack_sent() -> void:
+	if InMyRange == true:
+		GlobalShit.CombatCalc.emit(self, PlayerStats.CharacterStats_dict[\"Damage\"], HittableThing) 
+		UI.HitCount += 1
+
+func _on_hitbox_area_2d_area_shape_entered(area_rid: RID, area: Area2D, area_shape_index: int, local_shape_index: int) -> void:
+	var HittableChildren = area.get_parent().get_children()
+	HittableThing = area.get_parent()
+	InMyRange = true
+	
+	for child in HittableChildren:
+		if child.is_in_group(\"HasStats\"):
+			HittableThing = child
+			break # Replace with function body.
+
+
+func _on_hitbox_area_2d_area_shape_exited(area_rid: RID, area: Area2D, area_shape_index: int, local_shape_index: int) -> void:
+	InMyRange = false # Replace with function body.
+"
+
+[sub_resource type="Animation" id="Animation_0e48y"]
+resource_name = "BikeRide"
+length = 0.2
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.05, 0.10000001, 0.15),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [14, 15, 14, 15]
+}
+
+[sub_resource type="Animation" id="Animation_4d7sh"]
+resource_name = "BikeRush"
+length = 0.4
+step = 0.02
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.07037611, 0.14075223, 0.23557967, 0.30595577),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 1,
+"values": [16, 17, 18, 19, 20]
+}
+
+[sub_resource type="Animation" id="Animation_rj586"]
+resource_name = "BikeSpin"
+length = 0.2
+loop_mode = 1
+step = 0.05
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.05, 0.1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [21, 22, 23]
+}
+
+[sub_resource type="Animation" id="Animation_x0ka3"]
+resource_name = "Chaser"
+loop_mode = 1
+step = 0.14285715
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.14285715, 0.2857143, 0.42857143, 0.5714286, 0.71428573, 0.85714287),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [30, 31, 32, 31, 32, 31, 32]
+}
+
+[sub_resource type="Animation" id="Animation_d2bti"]
+resource_name = "Drop Kick"
+step = 0.14285715
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.14285715, 0.2857143, 0.42857146, 0.5714286, 0.7142857, 0.85714287, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [41, 42, 43, 44, 44, 43, 44, 43]
+}
+
+[sub_resource type="Animation" id="Animation_ta5nu"]
+resource_name = "Emote"
+length = 0.5
+step = 0.14285715
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.14285715, 0.2857143),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [45, 47, 45]
+}
+
+[sub_resource type="Animation" id="Animation_nr8wp"]
+resource_name = "Far Fall"
+loop_mode = 1
+step = 0.14285715
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1639064, 0.30676353, 0.47066993, 0.5714286, 0.735335, 0.8781921, 1.0420985),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [40, 41, 40, 41, 40, 41, 40, 41]
+}
+
+[sub_resource type="Animation" id="Animation_ir8iy"]
+resource_name = "Dodge"
+length = 0.2
+step = 0.01
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.0053, 0.016749669, 0.041425347, 0.07221392, 0.09892726, 0.13379103, 0.15642911),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [25, 26, 27, 28, 25, 26, 27, 28]
+}
+
+[sub_resource type="Animation" id="Animation_flf07"]
+resource_name = "Idle"
+step = 1.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+
+[sub_resource type="Animation" id="Animation_hqns4"]
+resource_name = "Jump"
+step = 0.14285715
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.42857143, 0.71428573),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [34, 35, 36]
+}
+
+[sub_resource type="Animation" id="Animation_tocei"]
+resource_name = "Playerhurt"
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(),
+"transitions": PackedFloat32Array(),
+"update": 1,
+"values": []
+}
+
+[sub_resource type="Animation" id="Animation_q6r6c"]
+resource_name = "Punch1"
+length = 0.4
+step = 0.2
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [6, 7, 8]
+}
+
+[sub_resource type="Animation" id="Animation_epypp"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [1]
+}
+
+[sub_resource type="Animation" id="Animation_d21ai"]
+resource_name = "Twist"
+length = 0.7
+step = 0.06666667
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.06666667, 0.13333334, 0.2, 0.26666665, 0.33333337, 0.40000007, 0.46666676, 0.5333334, 0.6, 0.66666675),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [11, 12, 13, 11, 12, 13, 12, 13, 11, 12, 13]
+}
+
+[sub_resource type="Animation" id="Animation_0hol4"]
+resource_name = "Walk"
+length = 1.3
+loop_mode = 1
+step = 0.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0.22266845, 0.5763771, 1.0459952),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [2, 3, 4]
+}
+
+[sub_resource type="Animation" id="Animation_0h7mo"]
+resource_name = "fall"
+step = 0.14285715
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.14285715, 0.28571427, 0.42857143, 0.5714286, 0.71428573),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [37, 38, 39, 38, 39, 38]
+}
+
+[sub_resource type="Animation" id="Animation_kdubu"]
+resource_name = "punch2"
+length = 0.7
+step = 0.06666667
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteSheet1:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.4, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [8, 9, 7, 10]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_kdubu"]
+_data = {
+&"BikeRide": SubResource("Animation_0e48y"),
+&"BikeRush": SubResource("Animation_4d7sh"),
+&"BikeSpin": SubResource("Animation_rj586"),
+&"Chaser": SubResource("Animation_x0ka3"),
+&"Drop Kick": SubResource("Animation_d2bti"),
+&"Emote": SubResource("Animation_ta5nu"),
+&"Far Fall": SubResource("Animation_nr8wp"),
+&"Hurt": SubResource("Animation_ir8iy"),
+&"Idle": SubResource("Animation_flf07"),
+&"Jump": SubResource("Animation_hqns4"),
+&"Playerhurt": SubResource("Animation_tocei"),
+&"Punch1": SubResource("Animation_q6r6c"),
+&"RESET": SubResource("Animation_epypp"),
+&"Twist": SubResource("Animation_d21ai"),
+&"Walk": SubResource("Animation_0hol4"),
+&"fall": SubResource("Animation_0h7mo"),
+&"punch2": SubResource("Animation_kdubu")
+}
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_k73cj"]
+animation = &"Punch1"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rjqkl"]
+animation = &"Twist"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fs4d3"]
+animation = &"punch2"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_rjqkl"]
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ir8iy"]
+switch_mode = 2
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_0h7mo"]
+switch_mode = 2
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_nr8wp"]
+advance_mode = 2
+advance_condition = &"Combo1"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_7vxoj"]
+advance_mode = 2
+advance_condition = &"Combo2"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ei405"]
+switch_mode = 2
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_0e48y"]
+states/End/position = Vector2(637, 33)
+states/Punch1/node = SubResource("AnimationNodeAnimation_k73cj")
+states/Punch1/position = Vector2(455, -9)
+states/Start/position = Vector2(299, 84)
+states/Twist/node = SubResource("AnimationNodeAnimation_rjqkl")
+states/Twist/position = Vector2(455, 84)
+states/punch2/node = SubResource("AnimationNodeAnimation_fs4d3")
+states/punch2/position = Vector2(455, 164)
+transitions = ["Start", "Punch1", SubResource("AnimationNodeStateMachineTransition_rjqkl"), "Punch1", "End", SubResource("AnimationNodeStateMachineTransition_ir8iy"), "Twist", "End", SubResource("AnimationNodeStateMachineTransition_0h7mo"), "Start", "Twist", SubResource("AnimationNodeStateMachineTransition_nr8wp"), "Start", "punch2", SubResource("AnimationNodeStateMachineTransition_7vxoj"), "punch2", "End", SubResource("AnimationNodeStateMachineTransition_ei405")]
+graph_offset = Vector2(-65, -46)
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_tocei"]
+animation = &"Hurt"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_t5ss4"]
+animation = &"Hurt"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_080ts"]
+animation = &"Hurt"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_cvavm"]
+animation = &"Hurt"
+
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_vhmom"]
+blend_point_0/node = SubResource("AnimationNodeAnimation_tocei")
+blend_point_0/pos = Vector2(0, 1)
+blend_point_1/node = SubResource("AnimationNodeAnimation_t5ss4")
+blend_point_1/pos = Vector2(-1, 0)
+blend_point_2/node = SubResource("AnimationNodeAnimation_080ts")
+blend_point_2/pos = Vector2(0, -1)
+blend_point_3/node = SubResource("AnimationNodeAnimation_cvavm")
+blend_point_3/pos = Vector2(1, 0)
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_nr8wp"]
+animation = &"Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_d2bti"]
+animation = &"Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ta5nu"]
+animation = &"Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_flf07"]
+animation = &"Idle"
+
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_epypp"]
+blend_point_0/node = SubResource("AnimationNodeAnimation_nr8wp")
+blend_point_0/pos = Vector2(0, 1)
+blend_point_1/node = SubResource("AnimationNodeAnimation_d2bti")
+blend_point_1/pos = Vector2(1, 0)
+blend_point_2/node = SubResource("AnimationNodeAnimation_ta5nu")
+blend_point_2/pos = Vector2(0, -1)
+blend_point_3/node = SubResource("AnimationNodeAnimation_flf07")
+blend_point_3/pos = Vector2(-1, 0)
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ir8iy"]
+animation = &"BikeRide"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hqns4"]
+animation = &"BikeRide"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_x0ka3"]
+animation = &"BikeRide"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0h7mo"]
+animation = &"BikeRide"
+
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_nr8wp"]
+blend_point_0/node = SubResource("AnimationNodeAnimation_ir8iy")
+blend_point_0/pos = Vector2(0, 1)
+blend_point_1/node = SubResource("AnimationNodeAnimation_hqns4")
+blend_point_1/pos = Vector2(1, 0)
+blend_point_2/node = SubResource("AnimationNodeAnimation_x0ka3")
+blend_point_2/pos = Vector2(-1, 0)
+blend_point_3/node = SubResource("AnimationNodeAnimation_0h7mo")
+blend_point_3/pos = Vector2(0, -1)
+max_space = Vector2(1, 1.1)
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0e48y"]
+animation = &"Walk"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_epypp"]
+animation = &"Walk"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0hol4"]
+animation = &"Walk"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q6r6c"]
+animation = &"Walk"
+
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_0hol4"]
+blend_point_0/node = SubResource("AnimationNodeAnimation_0e48y")
+blend_point_0/pos = Vector2(0, 1)
+blend_point_1/node = SubResource("AnimationNodeAnimation_epypp")
+blend_point_1/pos = Vector2(0, -1)
+blend_point_2/node = SubResource("AnimationNodeAnimation_0hol4")
+blend_point_2/pos = Vector2(1, 0)
+blend_point_3/node = SubResource("AnimationNodeAnimation_q6r6c")
+blend_point_3/pos = Vector2(-1, 0)
+min_space = Vector2(-1, -1.1)
+max_space = Vector2(1, 1.1)
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_q6r6c"]
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_kdubu"]
+reset = false
+advance_mode = 2
+advance_condition = &"IsMoving"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hqns4"]
+advance_mode = 2
+advance_condition = &"Idle"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_d2bti"]
+advance_mode = 2
+advance_condition = &"IsOnBike"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ta5nu"]
+advance_mode = 2
+advance_condition = &"Idle"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_0e48y"]
+advance_mode = 2
+advance_condition = &"IsOnBike"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_epypp"]
+advance_mode = 2
+advance_condition = &"IsMoving"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_0hol4"]
+advance_mode = 2
+advance_condition = &"Attack"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_d21ai"]
+switch_mode = 2
+advance_mode = 2
+advance_condition = &"Idle"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_rj586"]
+advance_mode = 2
+advance_condition = &"IsMoving"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4d7sh"]
+advance_mode = 2
+advance_condition = &"Attack"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_86mp4"]
+advance_mode = 2
+advance_condition = &"Hurt"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ufbp1"]
+advance_mode = 2
+advance_condition = &"Hurt"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_0ieg5"]
+advance_mode = 2
+advance_condition = &"Hurt"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_xohb6"]
+advance_mode = 2
+advance_condition = &"Hurt"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4maxe"]
+switch_mode = 2
+advance_mode = 2
+advance_condition = &"Idle"
+
+[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_x0ka3"]
+states/Attack/node = SubResource("AnimationNodeStateMachine_0e48y")
+states/Attack/position = Vector2(179, 64)
+states/Hurt/node = SubResource("AnimationNodeBlendSpace2D_vhmom")
+states/Hurt/position = Vector2(769, 137.17694)
+states/Idle/node = SubResource("AnimationNodeBlendSpace2D_epypp")
+states/Idle/position = Vector2(179, 204)
+states/OnBike/node = SubResource("AnimationNodeBlendSpace2D_nr8wp")
+states/OnBike/position = Vector2(554, 204)
+states/Start/position = Vector2(15, 204)
+states/Walking/node = SubResource("AnimationNodeBlendSpace2D_0hol4")
+states/Walking/position = Vector2(554, 64)
+transitions = ["Start", "Idle", SubResource("AnimationNodeStateMachineTransition_q6r6c"), "Idle", "Walking", SubResource("AnimationNodeStateMachineTransition_kdubu"), "Walking", "Idle", SubResource("AnimationNodeStateMachineTransition_hqns4"), "Idle", "OnBike", SubResource("AnimationNodeStateMachineTransition_d2bti"), "OnBike", "Idle", SubResource("AnimationNodeStateMachineTransition_ta5nu"), "Walking", "OnBike", SubResource("AnimationNodeStateMachineTransition_0e48y"), "OnBike", "Walking", SubResource("AnimationNodeStateMachineTransition_epypp"), "Idle", "Attack", SubResource("AnimationNodeStateMachineTransition_0hol4"), "Attack", "Idle", SubResource("AnimationNodeStateMachineTransition_d21ai"), "Attack", "Walking", SubResource("AnimationNodeStateMachineTransition_rj586"), "Walking", "Attack", SubResource("AnimationNodeStateMachineTransition_4d7sh"), "Attack", "Hurt", SubResource("AnimationNodeStateMachineTransition_86mp4"), "Walking", "Hurt", SubResource("AnimationNodeStateMachineTransition_ufbp1"), "OnBike", "Hurt", SubResource("AnimationNodeStateMachineTransition_0ieg5"), "Idle", "Hurt", SubResource("AnimationNodeStateMachineTransition_xohb6"), "Hurt", "Idle", SubResource("AnimationNodeStateMachineTransition_4maxe")]
+graph_offset = Vector2(7, 81.17694)
+
+[sub_resource type="GDScript" id="GDScript_tocei"]
+script/source = "extends StaticBody2D
+
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	var GloPos = global_position  # Replace with function body.
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
+"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_t5ss4"]
+size = Vector2(6.75, 9.6875)
+
+[sub_resource type="GDScript" id="GDScript_6b1hk"]
+script/source = "extends Node2D
+
+var EnemyScene = preload(\"res://Scenes/Enemy0.tscn\")
+var EnemyMob = \"res://Scenes/Enemy0.gd\"
+var SpawnCursor = self.global_position
+
+
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	pass # Replace with function body.
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	SpawnEnemy()
+
+
+func SpawnEnemy():
+	if Input.is_action_just_pressed(\"SpawnEnemy\"):
+		var EmemyPumFre = EnemyScene.instantiate()
+		
+		EmemyPumFre.global_position = SpawnCursor
+		print(\"Should Spawn Enemy\")
+		add_child(EmemyPumFre)
+		EmemyPumFre.add_to_group(\"EnemyGroup!?\")
+"
+
+[sub_resource type="GDScript" id="GDScript_vhmom"]
+script/source = "extends Area2D
+
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	pass # Replace with function body.
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
+"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_q6r6c"]
+size = Vector2(25.764114, 11.087288)
+
+[node name="Player" type="CharacterBody2D" groups=["PlayerGroup"]]
+z_index = 1
+motion_mode = 1
+script = SubResource("GDScript_0hol4")
+
+[node name="UI" type="Node" parent="."]
+script = SubResource("GDScript_cvavm")
+
+[node name="HURTBOX - CollisionShape2D" type="CollisionShape2D" parent="."]
+unique_name_in_owner = true
+modulate = Color(0, 1, 0, 1)
+position = Vector2(4, 29)
+shape = SubResource("RectangleShape2D_y32ns")
+
+[node name="StateMachine" type="Node" parent="."]
+unique_name_in_owner = true
+script = SubResource("GDScript_q6r6c")
+
+[node name="Combat System" type="Node" parent="StateMachine"]
+
+[node name="ComboList" type="Node" parent="StateMachine/Combat System"]
+
+[node name="AttackCD" type="Timer" parent="StateMachine/Combat System"]
+unique_name_in_owner = true
+process_callback = 0
+wait_time = 1.069
+one_shot = true
+
+[node name="ComboWindow" type="Timer" parent="StateMachine/Combat System"]
+unique_name_in_owner = true
+one_shot = true
+
+[node name="LongComboWindow" type="Timer" parent="StateMachine/Combat System"]
+unique_name_in_owner = true
+one_shot = true
+
+[node name="PauseSystem" type="Node2D" parent="StateMachine"]
+position = Vector2(34, 313)
+
+[node name="Animation" type="Node" parent="."]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Animation"]
+unique_name_in_owner = true
+root_node = NodePath("../..")
+libraries = {
+&"": SubResource("AnimationLibrary_kdubu")
+}
+autoplay = "Punch1"
+speed_scale = 2.185
+
+[node name="AnimationTree" type="AnimationTree" parent="Animation/AnimationPlayer"]
+unique_name_in_owner = true
+root_node = NodePath("%AnimationPlayer/../..")
+tree_root = SubResource("AnimationNodeStateMachine_x0ka3")
+anim_player = NodePath("..")
+parameters/conditions/Attack = false
+parameters/conditions/Hurt = false
+parameters/conditions/Idle = false
+parameters/conditions/IsMoving = false
+parameters/conditions/IsOnBike = false
+parameters/Attack/conditions/Combo1 = false
+parameters/Attack/conditions/Combo2 = false
+parameters/Hurt/blend_position = Vector2(0, 0)
+parameters/Idle/blend_position = Vector2(-0.028132975, 1)
+parameters/OnBike/blend_position = Vector2(0, 0)
+parameters/Walking/blend_position = Vector2(-0.005867541, 0.73626375)
+
+[node name="SpriteSheet1" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(2.3349714, 1.961935)
+texture = ExtResource("4_8erm5")
+hframes = 5
+vframes = 10
+frame = 1
+
+[node name="Heart" type="StaticBody2D" parent="."]
+position = Vector2(-2, 1)
+collision_layer = 0
+collision_mask = 0
+script = SubResource("GDScript_tocei")
+
+[node name="Heart1" type="CollisionShape2D" parent="Heart"]
+unique_name_in_owner = true
+z_index = 2
+position = Vector2(6, 43)
+shape = SubResource("RectangleShape2D_t5ss4")
+disabled = true
+
+[node name="SpawnAimer" type="Node2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(207, -2)
+script = SubResource("GDScript_6b1hk")
+
+[node name="Hitbox Area2D" type="Area2D" parent="."]
+position = Vector2(46, -19)
+scale = Vector2(1.47, 1.47)
+input_pickable = false
+script = SubResource("GDScript_vhmom")
+
+[node name="HitBox" type="CollisionShape2D" parent="Hitbox Area2D"]
+unique_name_in_owner = true
+position = Vector2(-8.120125, 32.653076)
+scale = Vector2(0.9999983, 0.9999983)
+shape = SubResource("RectangleShape2D_q6r6c")
+debug_color = Color(0.95754236, 0.05703845, 0.5021695, 0.41960785)
+
+[node name="StatsSystem" type="Node" parent="." node_paths=PackedStringArray("StateMachineRef") groups=["HasStats"]]
+unique_name_in_owner = true
+script = ExtResource("5_f1ek2")
+StateMachineRef = NodePath("../StateMachine")
+
+[connection signal="AttackSent" from="StateMachine" to="StateMachine" method="_on_attack_sent"]
+[connection signal="timeout" from="StateMachine/Combat System/AttackCD" to="." method="_on_timer_timeout"]
+[connection signal="timeout" from="StateMachine/Combat System/AttackCD" to="StateMachine" method="_on_attack_cooldown_timeout"]
+[connection signal="timeout" from="StateMachine/Combat System/AttackCD" to="StateMachine" method="_on_attack_cd_timeout"]
+[connection signal="timeout" from="StateMachine/Combat System/ComboWindow" to="StateMachine" method="_on_combo_window_timeout"]
+[connection signal="timeout" from="StateMachine/Combat System/LongComboWindow" to="StateMachine" method="_on_long_combo_window_timeout"]
+[connection signal="animation_finished" from="Animation/AnimationPlayer" to="StateMachine" method="_on_animation_player_animation_finished"]
+[connection signal="area_entered" from="Hitbox Area2D" to="StateMachine" method="_on_hitbox_area_2d_area_entered"]
+[connection signal="area_exited" from="Hitbox Area2D" to="StateMachine" method="_on_hitbox_area_2d_area_exited"]
+[connection signal="area_shape_entered" from="Hitbox Area2D" to="StateMachine" method="_on_hitbox_area_2d_area_shape_entered"]
+[connection signal="area_shape_exited" from="Hitbox Area2D" to="StateMachine" method="_on_hitbox_area_2d_area_shape_exited"]

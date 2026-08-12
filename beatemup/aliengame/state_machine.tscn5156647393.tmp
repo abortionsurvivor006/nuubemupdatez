@@ -1,0 +1,152 @@
+[gd_scene load_steps=2 format=3 uid="uid://b6h4xs5thbgwm"]
+
+[sub_resource type="GDScript" id="GDScript_vvgi3"]
+script/source = "
+class_name StateMachine
+extends Node
+@onready var AnimTree = %AnimationPlayer/AnimationTree
+@onready var Target : Node = null
+@onready var Player
+
+
+
+enum States {Idle, Approaching, Chasing, Attack, Cooldown, Hurt, Death, Aerial}
+var state: States = States.Idle
+
+
+
+
+func ChangeState(NewState):
+	state = NewState
+
+
+var IdleTimer = Timer.new()
+func _ready() -> void:
+	GlobalShit.CombatCalc.connect(_on_CombatCalc)
+	HurtTimer.wait_time = 0.7
+	HurtTimer.one_shot = true # Replace with function body.
+	add_child(HurtTimer)
+	AnimTree.active = true
+	
+	AttackCD.wait_time = 3
+	AttackCD.one_shot = true
+	IdleTimer.wait_time = 3
+	IdleTimer.one_shot = true
+	add_child(AttackCD)
+	add_child(IdleTimer)
+	IdleTimer.start()
+	GameMan.Player
+	
+	
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+
+	match  state:
+		States.Idle:
+			Idle()
+		States.Approaching:
+			Approaching()
+		States.Attack:
+			Attack()
+			return
+		States.Cooldown:
+			Cooldown()
+		States.Hurt:
+			Hurt()
+			return
+		States.Death:
+			Death()
+		States.Aerial:
+			Aerial()
+
+
+
+func Idle():
+	
+	AnimTree[\"parameters/conditions/Attack\"] = false
+	AnimTree[\"parameters/conditions/Approaching\"] = false
+	AnimTree[\"parameters/conditions/Idle\"] = true
+	if IdleTimer.time_left == 0:
+		ChangeState(States.Approaching) 
+		return
+
+func Approaching():
+	%Hitbox.monitoring = true
+	WalkToPlayer()
+	AnimTree[\"parameters/conditions/Idle\"] = false
+	AnimTree[\"parameters/conditions/Approaching\"] = true
+	AnimTree[\"parameters/conditions/Attack\"] = false
+	#print(\"Approachin!!\")
+
+func Moving2():
+	pass
+
+
+var AttackCD = Timer.new()
+func Attack():
+	AnimTree[\"parameters/conditions/Attack\"] = true
+	#$Timer.start(2)
+	GlobalShit.CombatCalc.emit(self, %StatZ.CharacterStats_dict[\"Damage\"], Target)
+	#print(\"EnemyIsAttacking\")
+	ChangeState(States.Cooldown)
+	AttackCD.start()
+	return
+
+
+
+
+func Cooldown():
+	AnimTree[\"parameters/conditions/Idle\"] = true
+	AnimTree[\"parameters/conditions/Approaching\"] = false
+	AnimTree[\"parameters/conditions/Attack\"] = false
+	
+	
+	
+	if AttackCD.time_left != 0:
+		%Hitbox.monitoring = false
+
+	if AttackCD.time_left == 0:
+		ChangeState(States.Idle)
+		%Hitbox.monitoring = true
+	return
+
+
+var HurtTimer = Timer.new()
+
+func Hurt():
+	HurtTimer.start()
+	AnimTree[\"parameters/conditions/Hurt\"] = true
+	print(\"Hurt\")
+	if HurtTimer.time_left == 0:
+		ChangeState(States.Idle)
+	return
+
+
+func Death():
+	pass
+
+func Aerial():
+	pass
+
+#StateDefinitions Up There! Misc Below.
+
+func WalkToPlayer():
+	var Distance = global_position.distance_to(Player.global_position)
+	
+	if Distance > 5:
+		var direction = (Player.global_position-global_position).normalized()
+		velocity = direction * SPEED
+	else:
+		velocity = Vector2.ZERO
+	move_and_slide()
+
+func _on_CombatCalc():
+	pass
+
+
+func _on_hitbox_area_entered(area: Area2D) -> void:
+	pass # Replace with function body.
+"
+
+[node name="StateMachine" type="Node"]
+script = SubResource("GDScript_vvgi3")

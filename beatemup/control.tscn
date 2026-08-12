@@ -1,0 +1,51 @@
+[gd_scene load_steps=3 format=3 uid="uid://dbyawg4budcgp"]
+
+[ext_resource type="Texture2D" uid="uid://b3kyoa2b6ti0" path="res://AssetsToBeSorted/Hud Corners.png" id="1_0fbet"]
+[ext_resource type="StyleBox" uid="uid://di30t7j285ow1" path="res://Styles/new_style_box_texture.tres" id="2_62e2m"]
+
+[node name="Control" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 65.0
+offset_top = 65.0
+offset_right = 65.0
+offset_bottom = 65.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="NinePatchRect" type="NinePatchRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = -1.2140001
+anchor_top = 1.2240001
+anchor_right = -0.63500005
+anchor_bottom = 1.9650002
+offset_left = 0.5280762
+offset_top = -0.15203857
+offset_right = -156.47992
+offset_bottom = -0.32006836
+texture = ExtResource("1_0fbet")
+region_rect = Rect2(0, 0, 480, 480)
+patch_margin_left = 240
+patch_margin_top = 240
+patch_margin_right = 270
+patch_margin_bottom = 240
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[node name="Button" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.004
+anchor_top = -0.117000006
+anchor_right = 0.882
+anchor_bottom = 0.34100002
+offset_left = 12.392
+offset_top = -50.184
+offset_right = -220.06403
+offset_bottom = 56.031982
+theme_override_font_sizes/font_size = 41
+theme_override_styles/normal = ExtResource("2_62e2m")
+text = "hello im roblox play me"

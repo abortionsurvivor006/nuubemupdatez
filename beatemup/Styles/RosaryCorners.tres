@@ -1,0 +1,11 @@
+[gd_resource type="StyleBoxTexture" load_steps=2 format=3 uid="uid://blykm528w5kp1"]
+
+[ext_resource type="Texture2D" uid="uid://b3kyoa2b6ti0" path="res://AssetsToBeSorted/Hud Corners.png" id="1_c8diu"]
+
+[resource]
+texture = ExtResource("1_c8diu")
+texture_margin_left = 145.0
+texture_margin_top = 169.0
+texture_margin_right = 145.0
+texture_margin_bottom = 177.0
+modulate_color = Color(0.9999762, 0.76591253, 0.7273958, 1)

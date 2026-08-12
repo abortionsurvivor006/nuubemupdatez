@@ -1,0 +1,98 @@
+[gd_scene load_steps=9 format=3 uid="uid://dk2c8af2kqmd7"]
+
+[ext_resource type="Texture2D" uid="uid://di3nydjx6uary" path="res://Spritesheets/background1.png" id="1_x2mep"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d21ai"]
+atlas = ExtResource("1_x2mep")
+region = Rect2(0, 0, 2048, 248)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rj586"]
+atlas = ExtResource("1_x2mep")
+region = Rect2(0, 248, 2048, 248)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4d7sh"]
+atlas = ExtResource("1_x2mep")
+region = Rect2(0, 496, 2048, 248)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ir8iy"]
+atlas = ExtResource("1_x2mep")
+region = Rect2(0, 744, 2048, 248)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_hqns4"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d21ai")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rj586")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4d7sh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ir8iy")
+}],
+"loop": false,
+"name": &"default",
+"speed": 5.0
+}]
+
+[sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_q6r6c"]
+distance = 15.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0hol4"]
+size = Vector2(1847.5, 20)
+
+[node name="LEVEL DETAILS" type="Node"]
+
+[node name="BACKGROUND" type="Node2D" parent="."]
+z_index = 1
+position = Vector2(-484.4132, 559.1483)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="BACKGROUND"]
+position = Vector2(1528.4132, -192.14832)
+sprite_frames = SubResource("SpriteFrames_hqns4")
+frame = 2
+
+[node name="GROUNDS" type="Node2D" parent="."]
+position = Vector2(-433, 1059)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="GROUNDS"]
+position = Vector2(1509.9999, -549)
+scale = Vector2(1.0153084, 0.22204594)
+skew = -0.65449846
+sprite_frames = SubResource("SpriteFrames_hqns4")
+frame = 1
+
+[node name="FOREGROUNDS" type="Node2D" parent="."]
+position = Vector2(8, 596)
+
+[node name="Foreground(Back?)" type="AnimatedSprite2D" parent="FOREGROUNDS"]
+position = Vector2(1051, -275)
+scale = Vector2(1.0153084, 1.3765781)
+sprite_frames = SubResource("SpriteFrames_hqns4")
+
+[node name="Foreground(Front?)" type="AnimatedSprite2D" parent="FOREGROUNDS"]
+z_index = 1
+position = Vector2(1076, -235)
+scale = Vector2(1.0153084, 1.3765781)
+sprite_frames = SubResource("SpriteFrames_hqns4")
+frame = 3
+
+[node name="MapBoundaries" type="Node2D" parent="."]
+position = Vector2(-103.4725, 414.49)
+
+[node name="Floor" type="StaticBody2D" parent="MapBoundaries"]
+position = Vector2(233.4725, 32.51001)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MapBoundaries/Floor"]
+position = Vector2(157, 102)
+shape = SubResource("WorldBoundaryShape2D_q6r6c")
+
+[node name="BackgroundWall" type="StaticBody2D" parent="MapBoundaries"]
+position = Vector2(12.472504, -7.48999)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MapBoundaries/BackgroundWall"]
+position = Vector2(1023, 69)
+shape = SubResource("RectangleShape2D_0hol4")
